@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'firebase_options.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   runApp(
     MaterialApp(
       title: 'Bigfoot',
@@ -29,14 +38,39 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
-  void handleTap(String action, {bool needsPassword = true}) {
+  Future<void> handleTap(String action, {bool needsPassword = true}) async {
     String message = '$action selected.';
 
     if (emailController.text.trim().isEmpty) {
       message = 'Enter your email address';
     } else if (needsPassword && passwordController.text.isEmpty) {
       message = 'Enter your password';
+    } else {
+      try {
+        if (action == 'Sign In') {
+          await FirebaseAuth.instance.signInWithEmailAndPassword(
+            email: emailController.text.trim(),
+            password: passwordController.text,
+          );
+          message = 'Signed in successfully';
+        } else if (action == 'Create Account') {
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+            email: emailController.text.trim(),
+            password: passwordController.text,
+          );
+          message = 'Account created successfully';
+        } else if (action == 'Password reset') {
+          await FirebaseAuth.instance.sendPasswordResetEmail(
+            email: emailController.text.trim(),
+          );
+          message = 'Password reset email sent';
+        }
+      } on FirebaseAuthException catch (e) {
+        message = e.message ?? 'Authentication failed';
+      }
     }
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
