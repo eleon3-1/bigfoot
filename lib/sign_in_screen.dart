@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import 'firebase_options.dart';
+import 'main_nav.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(
     MaterialApp(
@@ -52,13 +52,15 @@ class _SignInScreenState extends State<SignInScreen> {
             email: emailController.text.trim(),
             password: passwordController.text,
           );
-          message = 'Signed in successfully';
+          goToApp();
+          return;
         } else if (action == 'Create Account') {
           await FirebaseAuth.instance.createUserWithEmailAndPassword(
             email: emailController.text.trim(),
             password: passwordController.text,
           );
-          message = 'Account created successfully';
+          goToApp();
+          return;
         } else if (action == 'Password reset') {
           await FirebaseAuth.instance.sendPasswordResetEmail(
             email: emailController.text.trim(),
@@ -75,6 +77,15 @@ class _SignInScreenState extends State<SignInScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  // Opens the main app (bottom nav) after signing in
+  void goToApp() {
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const MainNav()),
+    );
   }
 
   @override
