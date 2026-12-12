@@ -21,9 +21,7 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
   void startTrail(String name) {
     if (isRecording || seconds > 0 || trailName != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Finish your current hike first.'),
-        ),
+        const SnackBar(content: Text('Finish your current hike first.')),
       );
       return;
     }
@@ -31,6 +29,7 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
     trailName = name;
     startOrPause();
   }
+
   void startOrPause() {
     if (isRecording) {
       timer?.cancel();
@@ -38,7 +37,7 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
       timer = Timer.periodic(const Duration(seconds: 1), (_) {
         setState(() {
           seconds++;
-          miles += 0.001; 
+          miles += 0.001;
         });
       });
     }
@@ -46,25 +45,23 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
   }
 
   void finish() {
-  timer?.cancel();
+    timer?.cancel();
 
-  final result = HikeCompletedScreen(
-    miles: miles,
-    seconds: seconds,
-  );
+    final result = HikeCompletedScreen(
+      miles: miles,
+      seconds: seconds,
+      trailName: trailName ?? '',
+    );
 
-  Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => result),
-  );
+    Navigator.push(context, MaterialPageRoute(builder: (_) => result));
 
-  setState(() {
-  isRecording = false;
-  seconds = 0;
-  miles = 0;
-  trailName = null;
-});
-}
+    setState(() {
+      isRecording = false;
+      seconds = 0;
+      miles = 0;
+      trailName = null;
+    });
+  }
 
   void sos() {
     showDialog(

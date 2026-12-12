@@ -7,11 +7,13 @@ import 'app_data.dart';
 class HikeCompletedScreen extends StatefulWidget {
   final double miles;
   final int seconds;
+  final String trailName;
 
   const HikeCompletedScreen({
     super.key,
     required this.miles,
     required this.seconds,
+    this.trailName = '',
   });
 
   @override
@@ -20,6 +22,7 @@ class HikeCompletedScreen extends StatefulWidget {
 
 class _HikeCompletedScreenState extends State<HikeCompletedScreen> {
   final noteController = TextEditingController();
+  bool saved = false;
 
   @override
   void dispose() {
@@ -33,27 +36,55 @@ class _HikeCompletedScreenState extends State<HikeCompletedScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // Saves the hike to Firestore: users/{uid}/hikes
   void saveHike() {
+    if (saved) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      showMessage('Sign in to save your hike');
+      return;
+    }
+
+    saved = true;
+
+    FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('hikes')
+        .add({
+          'trailName': widget.trailName,
+          'miles': widget.miles,
+          'seconds': widget.seconds,
+          'note': noteController.text.trim(),
+          'completedAt': FieldValue.serverTimestamp(),
+        });
+
     if (!earnedBadges.contains('First Hike')) {
       earnedBadges.add('First Hike');
     }
+
     showMessage('Hike saved');
     Navigator.pop(context);
   }
 
+  // Posts to the feed, then saves the hike
   void shareHike() {
+    if (saved) return;
+
     final name = FirebaseAuth.instance.currentUser?.email ?? 'You';
     final minutes = widget.seconds ~/ 60;
+    final trail = widget.trailName.isEmpty ? 'a hike' : widget.trailName;
 
     FirebaseFirestore.instance.collection('posts').add({
-      'title': '$name finished a hike',
+      'title': '$name finished $trail',
       'info': '${widget.miles.toStringAsFixed(2)} miles • $minutes min',
       'note': noteController.text.trim(),
       'type': 'hike',
       'reportCount': 0,
       'createdAt': FieldValue.serverTimestamp(),
     });
-    showMessage('Shared to feed');
+
     saveHike();
   }
 
@@ -72,6 +103,8 @@ class _HikeCompletedScreenState extends State<HikeCompletedScreen> {
               'Good job!',
               style: TextStyle(fontSize: 24, color: Colors.green),
             ),
+            if (widget.trailName.isNotEmpty)
+              Text(widget.trailName, style: const TextStyle(fontSize: 18)),
             const SizedBox(height: 16),
             Container(
               height: 150,
