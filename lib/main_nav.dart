@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'discover_trails_screen.dart';
 import 'record_hike_screen.dart';
 import 'community_feed_screen.dart';
 import 'trophies_screen.dart';
@@ -26,7 +26,7 @@ void selectTab(int index) {
 
 late final screens = <Widget>[
   HomeScreen(selectTab: selectTab),
-  const PlaceholderScreen(title: 'Discover Trails'),
+  DiscoverTrailsScreen(selectTab: selectTab),
   const RecordHikeScreen(),
   const CommunityFeedScreen(),
   const MeScreen(),
