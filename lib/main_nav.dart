@@ -5,6 +5,8 @@ import 'community_feed_screen.dart';
 import 'trophies_screen.dart';
 import 'offline_maps_screen.dart';
 
+import 'profile_safety_screen.dart';
+
 class MainNav extends StatefulWidget {
   const MainNav({super.key});
 
@@ -77,8 +79,7 @@ class MeScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) =>
-                    const PlaceholderScreen(title: 'Profile & Safety'),
+                builder: (_) => const ProfileSafetyScreen(),
               ),
             ),
           ),
