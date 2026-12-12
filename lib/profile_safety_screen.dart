@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -21,6 +22,7 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
 
   final storage = const FlutterSecureStorage();
   final picker = ImagePicker();
+  final firestore = FirebaseFirestore.instance;
 
   Uint8List? profilePhoto;
 
@@ -28,6 +30,7 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
   bool shareLocation = false;
   bool isLoading = true;
   bool isSaving = false;
+  bool loadFailed = false;
 
   final user = FirebaseAuth.instance.currentUser;
 
@@ -53,20 +56,30 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
       );
   }
 
-  // Load the saved profile
   Future<void> loadProfile() async {
     try {
       if (user == null) return;
 
-      final savedProfile = await storage.read(
-        key: 'bigfoot.profile.v1.${user!.uid}',
-      );
+      final document = await firestore
+          .collection('users')
+          .doc(user!.uid)
+          .get();
+
+      Map<String, dynamic>? data = document.data();
+
+      if (!document.exists) {
+        final savedProfile = await storage.read(
+          key: 'bigfoot.profile.v1.${user!.uid}',
+        );
+
+        if (savedProfile != null) {
+          data = jsonDecode(savedProfile);
+        }
+      }
 
       if (!mounted) return;
 
-      if (savedProfile != null) {
-        final data = jsonDecode(savedProfile);
-
+      if (data != null) {
         nameController.text = data['fullName'] ?? '';
         contactController.text = data['contactName'] ?? '';
         phoneController.text = data['contactPhone'] ?? '';
@@ -84,7 +97,10 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
         nameController.text = user!.displayName ?? '';
       }
     } catch (e) {
+      debugPrint('Load error: $e');
+
       if (mounted) {
+        loadFailed = true;
         showMessage('Could not load profile');
       }
     } finally {
@@ -96,7 +112,6 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
     }
   }
 
-  // Select a profile picture
   Future<void> selectPhoto() async {
     try {
       final image = await picker.pickImage(
@@ -113,6 +128,11 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
 
       if (!mounted) return;
 
+      if (bytes.length > 600 * 1024) {
+        showMessage('Please select a smaller photo');
+        return;
+      }
+
       setState(() {
         profilePhoto = bytes;
       });
@@ -123,9 +143,8 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
     }
   }
 
-  // Save profile information
   Future<void> saveProfile() async {
-    if (user == null || isSaving) return;
+    if (user == null || isSaving || loadFailed) return;
 
     final name = nameController.text.trim();
     final contact = contactController.text.trim();
@@ -157,6 +176,12 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
       }
     }
 
+    if (profilePhoto != null &&
+        profilePhoto!.length > 600 * 1024) {
+      showMessage('Please select a smaller photo');
+      return;
+    }
+
     setState(() {
       isSaving = true;
     });
@@ -173,15 +198,17 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
             : base64Encode(profilePhoto!),
       };
 
-      await storage.write(
-        key: 'bigfoot.profile.v1.${user!.uid}',
-        value: jsonEncode(profile),
-      );
+      await firestore
+          .collection('users')
+          .doc(user!.uid)
+          .set(profile, SetOptions(merge: true));
 
       if (mounted) {
         showMessage('Profile saved successfully');
       }
     } catch (e) {
+      debugPrint('Save error: $e');
+
       if (mounted) {
         showMessage('Could not save profile');
       }
@@ -212,8 +239,6 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-
-                  // Profile picture and full name
                   Row(
                     children: [
                       GestureDetector(
@@ -243,7 +268,6 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
                           crossAxisAlignment:
                               CrossAxisAlignment.start,
                           children: [
-
                             TextField(
                               controller: nameController,
                               decoration: const InputDecoration(
@@ -282,7 +306,6 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
 
                   const SizedBox(height: 35),
 
-                  // Emergency contact
                   const Text(
                     'Emergency Contact',
                     style: TextStyle(
@@ -316,7 +339,6 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
 
                   const SizedBox(height: 35),
 
-                  // Privacy settings
                   const Text(
                     'Privacy',
                     style: TextStyle(
@@ -367,6 +389,7 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
 
                     child: SwitchListTile(
                       title: const Text('Share Live Location'),
+
                       subtitle: const Text(
                         'Preference only. Location sharing '
                         'is not connected yet.',
@@ -385,14 +408,15 @@ class _ProfileSafetyScreenState extends State<ProfileSafetyScreen> {
 
                   const SizedBox(height: 35),
 
-                  // Save button
                   Center(
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(250, 55),
                       ),
 
-                      onPressed: isSaving ? null : saveProfile,
+                      onPressed: isSaving || loadFailed
+                          ? null
+                          : saveProfile,
 
                       child: Text(
                         isSaving ? 'Saving...' : 'Save',
