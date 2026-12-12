@@ -23,11 +23,11 @@ class Trail {
 }
 
 class DiscoverTrailsScreen extends StatefulWidget {
-  final ValueChanged<int> selectTab;
+  final ValueChanged<Trail> onTrail;
 
   const DiscoverTrailsScreen({
     super.key,
-    required this.selectTab,
+    required this.onTrail,
   });
 
   @override
@@ -201,61 +201,9 @@ class _DiscoverTrailsScreenState
     );
   }
 
-  void showTrail(Trail trail) {
+    void showTrail(Trail trail) {
     FocusScope.of(context).unfocus();
-
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-
-      builder: (sheet) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          24, 0, 24, 28,
-        ),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-
-          children: [
-            Text(
-              trail.name,
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineSmall,
-            ),
-
-            Text(trail.park),
-
-            const SizedBox(height: 16),
-
-            Text(
-              trail.info,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            Text(trail.description),
-
-            const SizedBox(height: 20),
-
-            FilledButton.icon(
-              onPressed: () {
-                Navigator.pop(sheet);
-                widget.selectTab(2);
-              },
-
-              icon: const Icon(Icons.hiking),
-
-              label: const Text('Open Record'),
-            ),
-          ],
-        ),
-      ),
-    );
+    widget.onTrail(trail);
   }
 
   @override

@@ -8,15 +8,29 @@ class RecordHikeScreen extends StatefulWidget {
   const RecordHikeScreen({super.key});
 
   @override
-  State<RecordHikeScreen> createState() => _RecordHikeScreenState();
+  State<RecordHikeScreen> createState() => RecordHikeScreenState();
 }
 
-class _RecordHikeScreenState extends State<RecordHikeScreen> {
+class RecordHikeScreenState extends State<RecordHikeScreen> {
   Timer? timer;
   int seconds = 0;
   double miles = 0;
   bool isRecording = false;
+  String? trailName;
 
+  void startTrail(String name) {
+    if (isRecording || seconds > 0 || trailName != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Finish your current hike first.'),
+        ),
+      );
+      return;
+    }
+
+    trailName = name;
+    startOrPause();
+  }
   void startOrPause() {
     if (isRecording) {
       timer?.cancel();
