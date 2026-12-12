@@ -59,10 +59,11 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
   );
 
   setState(() {
-    isRecording = false;
-    seconds = 0;
-    miles = 0;
-  });
+  isRecording = false;
+  seconds = 0;
+  miles = 0;
+  trailName = null;
+});
 }
 
   void sos() {
@@ -127,7 +128,10 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Live map and path'),
+                  Text(
+                    trailName ?? 'Live map and path',
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     isRecording ? 'Recording' : 'Paused',

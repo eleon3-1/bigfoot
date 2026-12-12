@@ -5,6 +5,7 @@ import 'community_feed_screen.dart';
 import 'trophies_screen.dart';
 import 'offline_maps_screen.dart';
 import 'home_screen.dart';
+import 'trail_detail_screen.dart';
 
 import 'profile_safety_screen.dart';
 
@@ -18,48 +19,98 @@ class MainNav extends StatefulWidget {
 class _MainNavState extends State<MainNav> {
   int currentIndex = 0;
 
-void selectTab(int index) {
-  setState(() {
-    currentIndex = index;
-  });
-}
+  Trail? selectedTrail;
 
-late final screens = <Widget>[
-  HomeScreen(selectTab: selectTab),
-  DiscoverTrailsScreen(selectTab: selectTab),
-  const RecordHikeScreen(),
-  const CommunityFeedScreen(),
-  const MeScreen(),
-];
+  final recorder = GlobalKey<RecordHikeScreenState>();
+
+  void selectTab(int index) {
+    setState(() {
+      currentIndex = index;
+      selectedTrail = null;
+    });
+  }
+
+  late final screens = <Widget>[
+    HomeScreen(selectTab: selectTab),
+
+    DiscoverTrailsScreen(
+      onTrail: (trail) {
+        setState(() {
+          selectedTrail = trail;
+        });
+      },
+    ),
+
+    RecordHikeScreen(key: recorder),
+
+    const CommunityFeedScreen(),
+
+    const MeScreen(),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final trail = selectedTrail;
+
     return Scaffold(
       body: IndexedStack(
-        index: currentIndex,
-        children: screens,
+        index: trail == null ? currentIndex : screens.length,
+
+        children: [
+          ...screens,
+
+          if (trail != null)
+            TrailDetailScreen(
+              trail: trail,
+
+              onBack: () => selectTab(1),
+
+              onStart: () {
+                selectTab(2);
+                recorder.currentState?.startTrail(trail.name);
+              },
+            ),
+        ],
       ),
+
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: currentIndex,
         type: BottomNavigationBarType.fixed,
         selectedItemColor: Colors.green,
-        onTap: (index) => setState(() => currentIndex = index),
+        onTap: selectTab,
+
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.terrain), label: 'Trails'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
+
+          BottomNavigationBarItem(
+            icon: Icon(Icons.terrain),
+            label: 'Trails',
+          ),
+
           BottomNavigationBarItem(
             icon: Icon(Icons.play_circle),
             label: 'Record',
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Feed'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Me'),
+
+          BottomNavigationBarItem(
+            icon: Icon(Icons.people),
+            label: 'Feed',
+          ),
+
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: 'Me',
+          ),
         ],
       ),
     );
   }
 }
 
-// Temporary screen until the other screens are done
+
 class PlaceholderScreen extends StatelessWidget {
   final String title;
   const PlaceholderScreen({super.key, required this.title});
@@ -73,7 +124,6 @@ class PlaceholderScreen extends StatelessWidget {
   }
 }
 
-// Me tab: links to Profile, Trophies and Offline Maps
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
 
