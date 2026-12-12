@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'app_data.dart';
-
 class HikeCompletedScreen extends StatefulWidget {
   final double miles;
   final int seconds;
@@ -22,12 +20,40 @@ class HikeCompletedScreen extends StatefulWidget {
 
 class _HikeCompletedScreenState extends State<HikeCompletedScreen> {
   final noteController = TextEditingController();
+  final user = FirebaseAuth.instance.currentUser;
   bool saved = false;
+  bool isFirstHike = false;
+
+  @override
+  void initState() {
+    super.initState();
+    checkFirstHike();
+  }
 
   @override
   void dispose() {
     noteController.dispose();
     super.dispose();
+  }
+
+  // Checks Firestore: if you have no saved hikes yet, this is your first one
+  Future<void> checkFirstHike() async {
+    if (user == null) return;
+
+    try {
+      final hikes = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user!.uid)
+          .collection('hikes')
+          .limit(1)
+          .get();
+
+      if (mounted) {
+        setState(() => isFirstHike = hikes.docs.isEmpty);
+      }
+    } catch (e) {
+      debugPrint('Check first hike error: $e');
+    }
   }
 
   void showMessage(String message) {
@@ -40,17 +66,17 @@ class _HikeCompletedScreenState extends State<HikeCompletedScreen> {
   void saveHike() {
     if (saved) return;
 
-    final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       showMessage('Sign in to save your hike');
       return;
     }
 
     saved = true;
+    final messenger = ScaffoldMessenger.of(context);
 
     FirebaseFirestore.instance
         .collection('users')
-        .doc(user.uid)
+        .doc(user!.uid)
         .collection('hikes')
         .add({
           'trailName': widget.trailName,
@@ -58,13 +84,20 @@ class _HikeCompletedScreenState extends State<HikeCompletedScreen> {
           'seconds': widget.seconds,
           'note': noteController.text.trim(),
           'completedAt': FieldValue.serverTimestamp(),
+        })
+        .then((_) {
+          debugPrint('Hike saved to Firestore');
+        })
+        .catchError((e) {
+          debugPrint('Save hike error: $e');
+          messenger.showSnackBar(
+            SnackBar(content: Text('Could not save hike: $e')),
+          );
         });
 
-    if (!earnedBadges.contains('First Hike')) {
-      earnedBadges.add('First Hike');
-    }
-
-    showMessage('Hike saved');
+    showMessage(
+      isFirstHike ? 'Hike saved! First Hike badge earned' : 'Hike saved',
+    );
     Navigator.pop(context);
   }
 
@@ -72,7 +105,7 @@ class _HikeCompletedScreenState extends State<HikeCompletedScreen> {
   void shareHike() {
     if (saved) return;
 
-    final name = FirebaseAuth.instance.currentUser?.email ?? 'You';
+    final name = user?.email ?? 'You';
     final minutes = widget.seconds ~/ 60;
     final trail = widget.trailName.isEmpty ? 'a hike' : widget.trailName;
 
@@ -91,7 +124,6 @@ class _HikeCompletedScreenState extends State<HikeCompletedScreen> {
   @override
   Widget build(BuildContext context) {
     final minutes = widget.seconds ~/ 60;
-    final firstBadge = !earnedBadges.contains('First Hike');
 
     return Scaffold(
       appBar: AppBar(title: const Text('Hike Completed'), centerTitle: true),
@@ -138,7 +170,7 @@ class _HikeCompletedScreenState extends State<HikeCompletedScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            if (firstBadge)
+            if (isFirstHike)
               const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
