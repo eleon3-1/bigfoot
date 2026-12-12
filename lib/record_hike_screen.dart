@@ -24,7 +24,7 @@ class _RecordHikeScreenState extends State<RecordHikeScreen> {
       timer = Timer.periodic(const Duration(seconds: 1), (_) {
         setState(() {
           seconds++;
-          miles += 0.001; // fake distance until GPS is added
+          miles += 0.001; 
         });
       });
     }
@@ -32,19 +32,24 @@ class _RecordHikeScreenState extends State<RecordHikeScreen> {
   }
 
   void finish() {
-    timer?.cancel();
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => HikeCompletedScreen(miles: miles, seconds: seconds),
-      ),
-    );
-    setState(() {
-      isRecording = false;
-      seconds = 0;
-      miles = 0;
-    });
-  }
+  timer?.cancel();
+
+  final result = HikeCompletedScreen(
+    miles: miles,
+    seconds: seconds,
+  );
+
+  Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => result),
+  );
+
+  setState(() {
+    isRecording = false;
+    seconds = 0;
+    miles = 0;
+  });
+}
 
   void sos() {
     showDialog(

@@ -4,6 +4,7 @@ import 'record_hike_screen.dart';
 import 'community_feed_screen.dart';
 import 'trophies_screen.dart';
 import 'offline_maps_screen.dart';
+import 'home_screen.dart';
 
 import 'profile_safety_screen.dart';
 
@@ -15,20 +16,29 @@ class MainNav extends StatefulWidget {
 }
 
 class _MainNavState extends State<MainNav> {
-  int currentIndex = 2; // start on Record
+  int currentIndex = 0;
 
-  final screens = const [
-    PlaceholderScreen(title: 'Home'),
-    PlaceholderScreen(title: 'Discover Trails'),
-    RecordHikeScreen(),
-    CommunityFeedScreen(),
-    MeScreen(),
-  ];
+void selectTab(int index) {
+  setState(() {
+    currentIndex = index;
+  });
+}
+
+late final screens = <Widget>[
+  HomeScreen(selectTab: selectTab),
+  const PlaceholderScreen(title: 'Discover Trails'),
+  const RecordHikeScreen(),
+  const CommunityFeedScreen(),
+  const MeScreen(),
+];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: screens[currentIndex],
+      body: IndexedStack(
+        index: currentIndex,
+        children: screens,
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: currentIndex,
         type: BottomNavigationBarType.fixed,
