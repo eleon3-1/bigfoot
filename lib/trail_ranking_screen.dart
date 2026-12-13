@@ -216,6 +216,7 @@ Rules:
 - Rank the rest from best to worst for this hiker, using level, distance and terrain.
 - Give each ranked trail a confidence from 0 to 1. Lower it if dataAgeDays is over 30.
 - Use the exact trail names.
+- Keep each reason under 15 words.
 
 Reply with JSON only, in this format:
 {"ranked":[{"name":"","confidence":0.0,"reason":""}],"rejected":[{"name":"","reason":""}]}
@@ -223,7 +224,7 @@ Reply with JSON only, in this format:
 
     try {
       final model = FirebaseAI.googleAI().generativeModel(
-        model: 'gemini-3.8-flash',
+        model: 'gemini-3.5-flash-lite',
         generationConfig: GenerationConfig(
           temperature: 0,
           responseMimeType: 'application/json',
@@ -232,7 +233,7 @@ Reply with JSON only, in this format:
 
       final response = await model
           .generateContent([Content.text(prompt)])
-          .timeout(const Duration(seconds: 20));
+          .timeout(const Duration(seconds: 45));
 
       if (!mounted) return;
 
