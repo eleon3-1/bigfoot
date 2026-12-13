@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'discover_trails_screen.dart';
 import 'record_hike_screen.dart';
 import 'community_feed_screen.dart';
@@ -6,6 +7,7 @@ import 'trophies_screen.dart';
 import 'offline_maps_screen.dart';
 import 'home_screen.dart';
 import 'trail_detail_screen.dart';
+import 'trail_ranking_screen.dart';
 
 import 'profile_safety_screen.dart';
 
@@ -80,36 +82,23 @@ class _MainNavState extends State<MainNav> {
         onTap: selectTab,
 
         items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
 
-          BottomNavigationBarItem(
-            icon: Icon(Icons.terrain),
-            label: 'Trails',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.terrain), label: 'Trails'),
 
           BottomNavigationBarItem(
             icon: Icon(Icons.play_circle),
             label: 'Record',
           ),
 
-          BottomNavigationBarItem(
-            icon: Icon(Icons.people),
-            label: 'Feed',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Feed'),
 
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Me',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Me'),
         ],
       ),
     );
   }
 }
-
 
 class PlaceholderScreen extends StatelessWidget {
   final String title;
@@ -138,9 +127,7 @@ class MeScreen extends StatelessWidget {
             title: const Text('Profile & Safety'),
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => const ProfileSafetyScreen(),
-              ),
+              MaterialPageRoute(builder: (_) => const ProfileSafetyScreen()),
             ),
           ),
           ListTile(
@@ -157,6 +144,14 @@ class MeScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const OfflineMapsScreen()),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome, color: Colors.green),
+            title: const Text('AI Trail Ranking'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TrailRankingScreen()),
             ),
           ),
         ],
