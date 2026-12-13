@@ -1,5 +1,7 @@
 import 'dart:async';
-
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'hike_completed_screen.dart';
@@ -17,11 +19,78 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
   double miles = 0;
   bool isRecording = false;
   String? trailName;
+  bool isRestoring = true;
+
+  late final String hikeKey;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    hikeKey = 'activeHike_${uid ?? 'guest'}';
+
+    restoreHike();
+  }
+
+  Future<void> saveProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString(
+      hikeKey,
+      jsonEncode({
+        'seconds': seconds,
+        'miles': miles,
+        'trailName': trailName,
+      }),
+    );
+  }
+
+  Future<void> restoreHike() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedHike = prefs.getString(hikeKey);
+
+      if (savedHike != null && mounted) {
+        final data = jsonDecode(savedHike);
+
+        setState(() {
+          seconds = data['seconds'];
+          miles = (data['miles'] as num).toDouble();
+          trailName = data['trailName'];
+          isRecording = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Interrupted hike restored. Tap Resume to continue.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Could not restore hike: $e');
+    } finally {
+      if (mounted) {
+        setState(() => isRestoring = false);
+      }
+    }
+  }
+
+  Future<void> clearProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(hikeKey);
+  }
 
   void startTrail(String name) {
+    if (isRestoring) return;
+
     if (isRecording || seconds > 0 || trailName != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Finish your current hike first.')),
+        const SnackBar(
+          content: Text('Finish your current hike first.'),
+        ),
       );
       return;
     }
@@ -31,6 +100,8 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
   }
 
   void startOrPause() {
+    if (isRestoring) return;
+
     if (isRecording) {
       timer?.cancel();
     } else {
@@ -39,13 +110,26 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
           seconds++;
           miles += 0.001;
         });
+
+        saveProgress();
       });
     }
+
     setState(() => isRecording = !isRecording);
+
+    saveProgress();
   }
 
-  void finish() {
+  Future<void> finish() async {
     timer?.cancel();
+
+    setState(() {
+      isRecording = false;
+    });
+
+    await clearProgress();
+
+    if (!mounted) return;
 
     final result = HikeCompletedScreen(
       miles: miles,
@@ -53,10 +137,12 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
       trailName: trailName ?? '',
     );
 
-    Navigator.push(context, MaterialPageRoute(builder: (_) => result));
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => result),
+    );
 
     setState(() {
-      isRecording = false;
       seconds = 0;
       miles = 0;
       trailName = null;
@@ -78,8 +164,9 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(const SnackBar(content: Text('Location sent')));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Location sent')),
+              );
             },
             child: const Text('Send'),
           ),
@@ -104,7 +191,10 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Record Hike'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text('Record Hike'),
+        centerTitle: true,
+      ),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -157,8 +247,14 @@ class RecordHikeScreenState extends State<RecordHikeScreen> {
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(140, 50),
                       ),
-                      onPressed: startOrPause,
-                      child: Text(isRecording ? 'Pause' : 'Start'),
+                      onPressed: isRestoring ? null : startOrPause,
+                      child: Text(
+                        isRecording
+                            ? 'Pause'
+                            : seconds > 0
+                                ? 'Resume'
+                                : 'Start',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton(
