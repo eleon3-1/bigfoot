@@ -40,8 +40,11 @@ BigFoot is a Flutter + Firebase app for hikers. Hikers can find trails, record a
 
 1. Install Flutter and clone this repo
 2. Run `flutter pub get`
-3. Start an Android emulator
-4. Run `flutter run`
+3. flutter pub add flutter_map:8.4.0 latlong2:0.9.1 url_launcher:6.3.3
+4. flutter pub add firebase_ai
+5. Start an Android emulator
+6. Run `flutter run`
+
 
 Firebase is already set up in `lib/firebase_options.dart` (project `bigfoot-d509d`).
 
